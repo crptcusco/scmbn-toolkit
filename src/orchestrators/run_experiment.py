@@ -42,8 +42,8 @@ if __name__ == "__main__":
     toolkit_root = os.path.abspath(os.path.join(current_dir, "..", ".."))
     
     # Strictly point to the updated model
-    test_json = os.path.join(toolkit_root, "data", "drosophila_update.json") 
-    out_dir = os.path.join(toolkit_root, "data", "results")
+    test_json = os.path.join(toolkit_root, "data_drosophila_update", "drosophila_update.json") 
+    out_dir = os.path.join(toolkit_root, "data_drosophila_update", "results")
     
     # Ensure output directory exists
     os.makedirs(out_dir, exist_ok=True)

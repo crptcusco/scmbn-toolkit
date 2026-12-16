@@ -1,101 +1,46 @@
 # SCMBN Toolkit
 
-Tools for generating, running, and comparing experiments with stationary-coupled
-modular Boolean networks (SC-MBNs). The C++ engine is included as a Git submodule
-at `lib/scmbn-core`; this repository contains the Python scripts and example data.
+Python package for generating, validating, orchestrating, and empirically
+analyzing **Stationary-Coupled Modular Boolean Networks (SC-MBNs)**.
+Links cleanly via canonical JSON to the native C++ solver (`scmbn-core`).
 
-## Requirements
+## Features
 
-- Git with submodule support.
-- CMake 3.10 or later and a C++17 compiler.
-- OpenMP and the MiniSat development library, required by `scmbn-core`.
-- Python 3 for the Python generators and orchestrators.
+- **Canonical JSON Contract (`scmbn_toolkit.schema`)**: Validates network topologies,
+  disjoint internal/signal variable indexing, CNF clauses, and truth tables before
+  invoking `scmbn-core`.
+- **Deterministic Generators (`scmbn_toolkit.generator`, `scmbn_toolkit.topology`, `scmbn_toolkit.coupling`)**:
+  Supports all global topologies (`1` Complete, `2` Aleatory Fixed, `3` Cycle,
+  `4` Path, `7` Dorogovtsev-Mendes, `8` Small-World, `9` Scale-Free, `10` Erdős-Rényi),
+  incremental node/edge growth, shared `LocalNetworkTemplate` vs per-network random
+  dynamics, and coupling rules (`OR`, `AND`, `XOR`, `MAJORITY`, `THRESHOLD`, `CONSTANT`, `MIXED_RANDOM`).
+- **C++ Solver Orchestrator (`scmbn_toolkit.runner`)**: Locates `scmbn-core` binaries
+  (`SCMBN_CORE_BUILD`, `lib/scmbn-core/build`, or `../scmbn-core/build`), runs
+  `scientific_benchmarking` / `run_pipeline` via JSON, and handles OOM/timeouts safely.
+- **Empirical Complex-Networks Analysis (`scmbn_toolkit.analysis`)**:
+  - **Power-Law Rigor (`powerlaw.py`)**: Discrete Clauset–Shalizi–Newman (2009) MLE ($\hat{\alpha}$, $x_{\min}$),
+    KS distance, bootstrap $p$-values, Vuong log-likelihood ratio tests vs Exponential /
+    Log-Normal / Truncated Power Law, CCDF, and logarithmic binning.
+  - **Attractor & Global Scene Metrics (`attractor_metrics.py`)**: Global scene saturation
+    ($\text{active} / 2^{|E|}$), Shannon entropy, Gini concentration, scaling exponents
+    (polynomial vs exponential), and edge-addition equivalence metrics.
+  - **Memory Wall (`memory_wall.py`)**: Empirical RSS growth factors and HPC RAM projection.
+  - **Reporting (`reporting.py`)**: Academic LaTeX table generators and optional log-log plots.
+- **Reference Solver (`scmbn_toolkit.reference_solver`)**: Pure-Python ground-truth
+  enumerator for small-scale parity verification against C++.
 
-OpenMP and MiniSat installation depends on your Linux distribution. On Windows
-or macOS, configure a compiler with OpenMP support and install MiniSat as well.
+## Installation & Tests
 
-## Clone and build
-
-Clone the repository and initialize its submodule:
-
-```bash
-git clone --recurse-submodules https://github.com/crptcusco/scmbn-toolkit.git
-cd scmbn-toolkit
-```
-
-If you already cloned the repository without `--recurse-submodules`:
-
-```bash
-git submodule update --init --recursive
-```
-
-Configure and build the C++ engine:
-
-```bash
-cmake -S lib/scmbn-core -B lib/scmbn-core/build -DCMAKE_BUILD_TYPE=Release
-cmake --build lib/scmbn-core/build --parallel
-```
-
-The executables are created in `lib/scmbn-core/build/`.
-
-## Run the tests
-
-From the repository root:
+The core library requires only **Python >= 3.10** (standard library). Optional plotting
+and DataFrame extras are listed in `requirements.txt` (`pip install -e ".[analysis]"`).
 
 ```bash
-ctest --test-dir lib/scmbn-core/build --output-on-failure
+pip install -e .
+python3 -m unittest discover -s tests -v
 ```
 
-This runs the C++ tests registered with CTest. Currently, the test suite
-includes `CoreLogicValidation` (`unit_tests`). Python parity validation and
-benchmark scripts are not integrated with CTest.
+## Biological Models Note
 
-## Run an example
-
-After building the engine, run the pipeline on an example topology tracked in
-the repository:
-
-```bash
-lib/scmbn-core/build/run_pipeline \
-  data_drosophila_update/drosophila_update.json
-```
-
-The executable prints JSON to the terminal with the status, metrics, and counts
-of attractors, compatible pairs, and fields. The example topology is a
-relatively large biological model, so this run may take considerably longer
-than the unit tests.
-
-The `src/generators/main_gerador.py` script creates experiment configurations.
-For example:
-
-```bash
-python3 src/generators/main_gerador.py \
-  --output /tmp/scmbn-config.json \
-  --networks 4 \
-  --vars 6 \
-  --seed 42
-```
-
-The generated experiment configuration is not in the same format as the
-topology JSON consumed by `run_pipeline`.
-
-## Python scripts
-
-There is currently no Python dependency manifest in the repository root.
-Some legacy scripts import the `cbnetwork` package, which is not included or
-configured by this repository. Therefore, the Python orchestrators and parity
-comparisons cannot be assumed to work with Python 3 alone. Check each script's
-requirements before running it.
-
-## Repository structure
-
-```text
-.
-├── data_drosophila_clasic/   # Topology and results for the classical model
-├── data_drosophila_update/   # Topology and results for the updated model
-├── lib/scmbn-core/           # C++ engine (Git submodule)
-└── src/
-    ├── generators/           # Network and configuration generators
-    ├── legacy/               # Earlier solvers and validators
-    └── orchestrators/        # Experiment and benchmark orchestration
-```
+The `data_drosophila_clasic/` and `data_drosophila_update/` assets are retained here for
+compatibility and are intended to be migrated into a dedicated `scmbn-bioinformatics`
+repository (kept separate from synthetic scaling experiments in `scmbn-journal`).
