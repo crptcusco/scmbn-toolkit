@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from scmbn_toolkit.analysis import (  # noqa: E402
     analyze_memory_wall,
+    analyze_statistical_data,
     bootstrap_goodness_of_fit,
     compare_with_alternatives,
     compute_ccdf,
@@ -31,6 +32,7 @@ from scmbn_toolkit.generator import (  # noqa: E402
     save_network_json,
 )
 from scmbn_toolkit.reference_solver import solve_network_reference  # noqa: E402
+from scmbn_toolkit.runner import extract_dynamics_counts  # noqa: E402
 from scmbn_toolkit.schema import SchemaValidationError, validate_network_json  # noqa: E402
 from scmbn_toolkit.topology import generate_topology  # noqa: E402
 
@@ -106,6 +108,32 @@ class TestReferenceSolverAndMetrics(unittest.TestCase):
         self.assertAlmostEqual(eq["field_retention_ratio"], 4.0 / 6.0)
         self.assertAlmostEqual(eq["preserved_prefix_fraction"], 1.0)
 
+    def test_extract_dynamics_counts(self) -> None:
+        payload = {
+            "pipeline_execution": {
+                "step_1_local_attractors": [
+                    {"attractors": [{}, {}]},
+                    {"attractors": [{}]},
+                ],
+                "step_2_compatible_pairs": [
+                    {"is_compatible": True},
+                    {"is_compatible": False},
+                    {"is_compatible": True},
+                ],
+                "step_3_global_fields": {
+                    "attractor_fields": [{}, {}, {}, {}],
+                },
+            }
+        }
+        self.assertEqual(
+            extract_dynamics_counts(payload),
+            {
+                "local_attractors": 3,
+                "compatible_pairs": 2,
+                "attractor_fields": 4,
+            },
+        )
+
 
 class TestPowerLawAndScalingAnalysis(unittest.TestCase):
     def test_discrete_powerlaw_recovery(self) -> None:
@@ -153,6 +181,27 @@ class TestPowerLawAndScalingAnalysis(unittest.TestCase):
         )
         self.assertGreater(mem["fitted_step_growth_factor"], 3.0)
         self.assertEqual(len(mem["projections"]), 2)
+
+    def test_general_statistical_analysis_and_pdf(self) -> None:
+        rows = [
+            {"group": 2, "metric": 4.0},
+            {"group": 2, "metric": 6.0},
+            {"group": 4, "metric": 16.0},
+            {"group": 4, "metric": 20.0},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "report.pdf"
+            report = analyze_statistical_data(
+                rows,
+                group_key="group",
+                metrics=["metric"],
+                pdf_output_path=output,
+            )
+            self.assertEqual(report["n_rows"], 4)
+            self.assertEqual(report["n_groups"], 2)
+            self.assertEqual(report["by_group"]["2"]["metric"]["count"], 2.0)
+            self.assertEqual(report["scaling"]["metric"]["best_regime"], "power_law")
+            self.assertEqual(output.read_bytes()[:4], b"%PDF")
 
 
 if __name__ == "__main__":

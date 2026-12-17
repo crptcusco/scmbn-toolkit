@@ -20,6 +20,8 @@ from .powerlaw import (
     logarithmic_bins,
 )
 from .reporting import format_latex_table, plot_powerlaw_ccdf, powerlaw_results_to_latex
+from .reporting import generate_statistical_report_pdf
+from .statistical import analyze_statistical_data
 
 __all__ = [
     "GlobalSceneStats",
@@ -28,6 +30,7 @@ __all__ = [
     "PowerLawFit",
     "ScalingFit",
     "analyze_memory_wall",
+    "analyze_statistical_data",
     "bootstrap_goodness_of_fit",
     "compare_with_alternatives",
     "compute_ccdf",
@@ -35,6 +38,7 @@ __all__ = [
     "fit_discrete_powerlaw",
     "fit_scaling_law",
     "format_latex_table",
+    "generate_statistical_report_pdf",
     "hurwitz_zeta",
     "logarithmic_bins",
     "plot_powerlaw_ccdf",

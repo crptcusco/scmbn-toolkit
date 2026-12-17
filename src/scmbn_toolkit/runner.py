@@ -207,7 +207,20 @@ class CbnSolverRunner:
         with target_file.open("r", encoding="utf-8") as f:
             payload = json.load(f)
         perf = payload.get("performance", {})
-        counts = payload.get("counts", {})
+        counts = payload.get("counts")
+        if not isinstance(counts, dict):
+            try:
+                counts = extract_dynamics_counts(payload)
+            except ValueError as exc:
+                return SolverResult(
+                    sample_id=sample_id,
+                    status="ERROR",
+                    n_networks=n_nets,
+                    n_vars=n_vars,
+                    n_edges=n_edges,
+                    v_topology=v_topo,
+                    error_message=str(exc),
+                )
         scenes = payload.get(
             "global_scenes_counts",
             payload.get("pipeline_execution", {})
@@ -233,6 +246,43 @@ class CbnSolverRunner:
             global_scenes_counts=scenes,
             raw_json_path=str(target_file),
         )
+
+
+def extract_dynamics_counts(payload: Dict[str, Any]) -> Dict[str, int]:
+    """Extract solver counts from the full dynamics JSON emitted by scientific_benchmarking."""
+    pipeline = payload.get("pipeline_execution")
+    if not isinstance(pipeline, dict):
+        raise ValueError("Dynamics JSON has no pipeline_execution object.")
+
+    local_entries = pipeline.get("step_1_local_attractors")
+    pair_entries = pipeline.get("step_2_compatible_pairs")
+    global_fields = pipeline.get("step_3_global_fields")
+    if not isinstance(local_entries, list):
+        raise ValueError("Dynamics JSON has no step_1_local_attractors list.")
+    if not isinstance(pair_entries, list):
+        raise ValueError("Dynamics JSON has no step_2_compatible_pairs list.")
+    if not isinstance(global_fields, dict):
+        raise ValueError("Dynamics JSON has no step_3_global_fields object.")
+
+    fields = global_fields.get("attractor_fields")
+    if not isinstance(fields, list):
+        raise ValueError("Dynamics JSON has no step_3_global_fields.attractor_fields list.")
+
+    local_attractors = sum(
+        len(entry.get("attractors", []))
+        for entry in local_entries
+        if isinstance(entry, dict)
+    )
+    compatible_pairs = sum(
+        1
+        for entry in pair_entries
+        if isinstance(entry, dict) and entry.get("is_compatible") is True
+    )
+    return {
+        "local_attractors": local_attractors,
+        "compatible_pairs": compatible_pairs,
+        "attractor_fields": len(fields),
+    }
 
 
 def write_results_csv(results: Iterable[SolverResult], csv_path: Path) -> Path:

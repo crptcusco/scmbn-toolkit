@@ -25,7 +25,8 @@ Links cleanly via canonical JSON to the native C++ solver (`scmbn-core`).
     ($\text{active} / 2^{|E|}$), Shannon entropy, Gini concentration, scaling exponents
     (polynomial vs exponential), and edge-addition equivalence metrics.
   - **Memory Wall (`memory_wall.py`)**: Empirical RSS growth factors and HPC RAM projection.
-  - **Reporting (`reporting.py`)**: Academic LaTeX table generators and optional log-log plots.
+  - **Reporting (`reporting.py`)**: Academic LaTeX table generators, optional log-log plots,
+    and general grouped statistical PDFs with boxplots and mean-trend pages.
 - **Reference Solver (`scmbn_toolkit.reference_solver`)**: Pure-Python ground-truth
   enumerator for small-scale parity verification against C++.
 
